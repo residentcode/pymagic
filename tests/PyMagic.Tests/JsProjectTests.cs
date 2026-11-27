@@ -106,6 +106,28 @@ public class JsProjectTests
     }
 
     [Fact]
+    public void AnHtmlProjectIsWrittenWithoutNodeOrAnyDownload()
+    {
+        string folder = Folder("Tom & Jerry");
+        // (no Node.js: PATH without it is not needed, nothing asks for npm)
+        try
+        {
+            var made = NewProject.Create(new NewProjectRequest(folder, "html", false, false, "none", null, null, null));
+            string page = File.ReadAllText(Path.Combine(folder, "index.html"));
+            Assert.True(page.StartsWith("<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n"), page);
+            Assert.True(page.Contains("<title>Tom &amp; Jerry</title>"), "the name, escaped");
+            Assert.True(page.Contains("<link rel=\"stylesheet\" href=\"css/style.css\">") && page.Contains("<script src=\"js/script.js\"></script>"), page);
+            A.False(page.Contains('\r'), "LF line ends");
+            Assert.True(File.ReadAllText(Path.Combine(folder, "css", "style.css")).StartsWith("body {\n"));
+            Assert.True(File.ReadAllText(Path.Combine(folder, "js", "script.js")).Contains("getElementById('message')"));
+            Assert.Equal("css/,index.html,js/", string.Join(",", made.Files));
+            A.Null(made.Interpreter);
+            Assert.True(made.Notes.Any(n => n.Contains("built-in web server")), string.Join(" | ", made.Notes));
+        }
+        finally { try { Directory.Delete(Path.GetDirectoryName(folder)!, true); } catch (IOException) { } }
+    }
+
+    [Fact]
     public void NextJsAsksForAFolderNameNpmTakes()
     {
         string folder = Folder("My Site");

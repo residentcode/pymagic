@@ -3338,9 +3338,13 @@ describe('New Project: the other kinds', () => {
         await page.waitFor(`document.querySelector('#np-kinds-other button')`, 10000, 'New Project');
         assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('#np-kinds button')].map((b) => b.textContent)`), ['Pure Python', 'FastAPI', 'Flask', 'Django', 'Jupyter']);
         assert.deepEqual(await page.evaluate(`[...document.querySelectorAll('#np-kinds-other button')].map((b) => b.textContent)`),
-            ['HTML5 Boilerplate', 'Bootstrap', 'Vite', 'React Native', 'Next.js', 'Node.js', 'Express', 'Laravel']);
+            ['HTML', 'HTML5 Boilerplate', 'Bootstrap', 'Vite', 'React Native', 'Next.js', 'Node.js', 'Express', 'Laravel']);
         const shown = (id) => page.evaluate(`getComputedStyle(document.getElementById('${id}')).display !== 'none'`);
         const pick = (label) => page.evaluate(`[...document.querySelectorAll('#np-kinds-other button, #np-kinds button')].find((b) => b.textContent === '${label}').click()`);
+        // HTML: nothing to choose, no interpreter and no Node.js
+        await pick('HTML');
+        assert.deepEqual([await shown('np-js'), await shown('np-python-env')], [false, false]);
+        assert.match(await page.evaluate(`document.getElementById('np-kind-note').textContent`), /nothing is downloaded/);
         // Vite: its templates, no interpreter, no version
         await pick('Vite');
         assert.deepEqual([await shown('np-js'), await shown('np-python-env'), await shown('np-js-template-row'), await shown('np-js-version-row'), await shown('np-js-view-row')], [true, false, true, false, false]);

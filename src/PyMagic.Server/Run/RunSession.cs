@@ -473,7 +473,7 @@ public sealed partial class RunSession : IDisposable
     /// <summary>Tells the page a run could not be started (the run it asked for), as any error of a start.</summary>
     public void Reject(string message) => Error(message);
 
-    void Error(string message) => _emit(new JsonObject { ["type"] = "error", ["message"] = message });
+    public void Error(string message) => _emit(new JsonObject { ["type"] = "error", ["message"] = message });
 
     static bool IsInside(string folder, string root)
     {

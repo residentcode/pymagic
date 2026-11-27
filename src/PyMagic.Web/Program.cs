@@ -222,6 +222,29 @@ app.MapGet("/api/raw", (string path) =>
     }
     catch (Exception e) when (e is IOException or UnauthorizedAccessException) { return Results.NotFound(); }
 });
+// The built-in web server (SiteServer): the address of a file of the project there, the server started the first time ({file, reload})
+app.MapGet("/api/site/url", (string? file, bool? reload) =>
+{
+    try
+    {
+        var site = SiteServer.For(root);
+        if (reload is { } r) site.Reload = r;
+        string rel = (file ?? "").Replace('\\', '/').TrimStart('/');
+        if (rel.Length > 0 && site.Resolve(rel) == null) return Results.BadRequest(new { error = "not a file the built-in server shows: " + rel });
+        return Results.Json(new { url = site.UrlFor(rel), port = site.Port });
+    }
+    catch (ServiceException e) { return Results.BadRequest(new { error = e.Message }); }
+});
+// the browsers of this computer, for Open in browser; and one of them opening an address ({url, browser: its id or a path})
+app.MapGet("/api/site/browsers", () => Results.Json(WebBrowsers.Found().Select(b => new { id = b.Id, name = b.Name, path = b.Path })));
+app.MapPost("/api/site/open", async (HttpRequest req) =>
+{
+    var body = await JsonNode.ParseAsync(req.Body);
+    try { WebBrowsers.Open(body?["url"]?.GetValue<string>() ?? "", body?["browser"]?.GetValue<string>() ?? ""); return Results.NoContent(); }
+    catch (ServiceException e) { return Results.BadRequest(new { error = e.Message }); }
+    catch (System.ComponentModel.Win32Exception e) { return Results.BadRequest(new { error = "The browser did not start: " + e.Message }); }
+});
+app.Lifetime.ApplicationStopping.Register(SiteServer.StopAll);
 // Open in browser (notebooks): the page builds the HTML of a notebook, the host keeps it a while and serves it at an address the web browser can open
 app.MapPost("/api/notebook/export", async (HttpRequest req) =>
 {
@@ -2471,6 +2494,23 @@ app.Map("/run", async (HttpContext ctx) =>
                     session.Target = ExecutionTarget.Local;
                     string? web = browser["webRoot"]?.GetValue<string>() is { Length: > 0 } wr ? wr : null;
                     if (web != null) ResolveInRoot(web);
+                    // a page of the project (index.html, docs/a.html) rather than an address: the built-in server's address of it, the project
+                    // its web root (Debug of an .html file, a JavaScript Debug configuration whose URL is a file)
+                    if (!Uri.TryCreate(pageUrl, UriKind.Absolute, out var asked) || asked.Scheme is not ("http" or "https" or "file"))
+                    {
+                        try
+                        {
+                            var site = SiteServer.For(root);
+                            if (browser["reload"]?.GetValue<bool>() is { } reloadPage) site.Reload = reloadPage;
+                            // (index.html?debug=1#top: the file, then its query and fragment as written)
+                            int tail = pageUrl.IndexOfAny(['?', '#']);
+                            string page = (tail >= 0 ? pageUrl[..tail] : pageUrl).Replace('\\', '/').TrimStart('/');
+                            if (site.Resolve(page) is not { } pageFile || !File.Exists(pageFile) && !Directory.Exists(pageFile)) { session.Error($"{page} is not a file of the project."); continue; }
+                            pageUrl = site.UrlFor(page) + (tail >= 0 ? pageUrl[tail..] : "");
+                            web = null;
+                        }
+                        catch (ServiceException e) { session.Error(e.Message); continue; }
+                    }
                     session.StartBrowser(root, pageUrl, web, browser["browserPath"]?.GetValue<string>(), bps);
                     if (msg["exceptionBreak"]?.GetValue<string>() == "raised")
                         session.Handle(new JsonObject { ["type"] = "setExceptionBreak", ["mode"] = "raised", ["classes"] = msg["exceptionClasses"]?.DeepClone() });

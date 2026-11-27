@@ -13,6 +13,8 @@ const KINDS = [
     ['flask', 'Flask', 'app.py, templates and static folders, and requirements.txt.'],
     ['django', 'Django', 'manage.py and the project package (settings, urls, wsgi, asgi), a templates folder, a first app if you name one, and requirements.txt.'],
     ['jupyter', 'Jupyter', 'A first notebook and requirements.txt.'],
+    // a plain site: index.html, its stylesheet and script; nothing is downloaded and Node.js is not needed
+    ['html', 'HTML', 'index.html with css/style.css and js/script.js; nothing is downloaded. Run of index.html shows it on the built-in web server, and it reloads when you save.', 'other'],
     // the other kinds, made by their own generators with Node.js (npm downloads them)
     ['html5boilerplate', 'HTML5 Boilerplate', 'HTML5 Boilerplate of the chosen version: index.html, its css, js and images, as its makers ship it.', 'other'],
     ['bootstrap', 'Bootstrap', "Bootstrap of the chosen version (its css and js folders) and Bootstrap's starter page as index.html.", 'other'],
@@ -177,8 +179,9 @@ export async function openNewProject({ near = null, onCancel = null, openHere = 
         $('np-welcome-row').style.display = id === 'python' ? '' : 'none';
         $('np-django').style.display = id === 'django' ? '' : 'none';
         $('np-python-env').style.display = other || isPhpKind(id) ? 'none' : '';
-        $('np-js').style.display = other ? '' : 'none';
-        if (!other)
+        // (a plain HTML project has no options: no Node.js, nothing to choose)
+        $('np-js').style.display = other && id !== 'html' ? '' : 'none';
+        if (!other || id === 'html')
             return;
         $('np-js-version-row').style.display = VERSIONED.has(id) ? '' : 'none';
         $('np-js-version-label').textContent = VERSIONED.get(id) ?? 'Version';
@@ -244,7 +247,7 @@ export async function openNewProject({ near = null, onCancel = null, openHere = 
             django: kind === 'django' ? { templateLanguage: $('np-dj-lang').value, templatesFolder: $('np-dj-folder').value.trim() || 'templates', appName: $('np-dj-app').value.trim() || undefined, admin: $('np-dj-admin').checked } : undefined,
         };
         $('np-create').disabled = true;
-        $('np-status').textContent = php ? 'Creating it with Composer (it downloads Laravel: a few minutes)…' : other ? (kind === 'nodejs' ? 'Creating…' : 'Creating it with npm (this can take a few minutes)…') : environment === 'none' ? 'Creating…' : 'Creating the project and its environment…';
+        $('np-status').textContent = php ? 'Creating it with Composer (it downloads Laravel: a few minutes)…' : other ? (kind === 'nodejs' || kind === 'html' ? 'Creating…' : 'Creating it with npm (this can take a few minutes)…') : environment === 'none' ? 'Creating…' : 'Creating the project and its environment…';
         let res;
         try {
             res = await fetch('/api/newproject', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });

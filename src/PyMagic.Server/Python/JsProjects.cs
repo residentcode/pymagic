@@ -26,7 +26,7 @@ public sealed record JsGenerator(string Package, string Command);
 /// </summary>
 public static class JsProjects
 {
-    public static readonly string[] Kinds = { "html5boilerplate", "bootstrap", "vite", "reactnative", "nextjs", "nodejs", "express" };
+    public static readonly string[] Kinds = { "html", "html5boilerplate", "bootstrap", "vite", "reactnative", "nextjs", "nodejs", "express" };
 
     public static bool IsJs(string kind) => Kinds.Contains(kind);
 
@@ -163,6 +163,51 @@ public static class JsProjects
         };
     }
 
+    /// <summary>The files of a plain HTML project: index.html with its stylesheet and script.</summary>
+    public static Dictionary<string, string> HtmlFiles(string name)
+    {
+        string title = System.Net.WebUtility.HtmlEncode(name);
+        return new(StringComparer.Ordinal)
+        {
+            ["index.html"] = $$"""
+                <!DOCTYPE html>
+                <html lang="en">
+                <head>
+                    <meta charset="UTF-8">
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    <title>{{title}}</title>
+                    <link rel="stylesheet" href="css/style.css">
+                </head>
+                <body>
+                    <main>
+                        <h1>{{title}}</h1>
+                        <p id="message">Edit index.html, css/style.css and js/script.js: the page reloads when you save.</p>
+                    </main>
+                    <script src="js/script.js"></script>
+                </body>
+                </html>
+
+                """,
+            ["css/style.css"] = """
+                body {
+                    font-family: system-ui, sans-serif;
+                    margin: 2rem;
+                    line-height: 1.5;
+                }
+
+                main {
+                    max-width: 40rem;
+                }
+
+                """,
+            ["js/script.js"] = """
+                const message = document.getElementById('message');
+                message.textContent += ' (script.js ran.)';
+
+                """,
+        };
+    }
+
     /// <summary>Bootstrap's own starter page, for the css and js folders of the version unpacked beside it.</summary>
     public static string BootstrapPage(string name, bool bundle) =>
         "<!doctype html>\n<html lang=\"en\">\n  <head>\n    <meta charset=\"utf-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n" +
@@ -185,6 +230,11 @@ public static class JsProjects
         {
             case "nodejs":
                 foreach (var (rel, text) in NodeFiles(name)) written[rel] = text;
+                break;
+            case "html":
+                // a plain site: nothing downloaded, Node.js not needed
+                foreach (var (rel, text) in HtmlFiles(name)) written[rel] = text;
+                notes.Add("Run (or Open in browser) of index.html shows it on the built-in web server; it reloads when a file is saved.");
                 break;
             case "html5boilerplate":
             {

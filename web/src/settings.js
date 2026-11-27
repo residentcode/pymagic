@@ -50,6 +50,8 @@ export const DEFAULTS = {
     focusOnStop: true,        // a stop of the debugger (a breakpoint, an exception) brings the window up, restored when minimized (PyCharm's "Focus application on breakpoint")
     strictUnions: true,      // a union argument fits only when every member does (PyCharm 2026.1's default); off: when one member does
     templates: cleanConf(null), // Settings > Templates: the key that expands, the templates switched off or edited, the person's own (live-templates-model.js)
+    browserPath: '',         // Settings > Web browsers: the browser Run and Open in browser of a page use (its program, or edge, chrome, firefox); empty: the system's default
+    browserReload: 'save',   // save | off: a page shown by the built-in web server reloads when a file of the project is saved
     quotes: 'single',        // single | double | preserve: the quotes the formatter gives strings when the project's pyproject.toml, ruff.toml or .editorconfig does not say
 };
 

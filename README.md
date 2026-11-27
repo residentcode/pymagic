@@ -9,8 +9,9 @@ What it does, in short:
 - **Editing**: completion, hover, go to definition, find usages, rename and the other refactorings, inspections with quick fixes (PyCharm's
   Python inspections and PyMagic's own), Emmet in HTML, templates, stylesheets and JSX, Tailwind CSS classes, tag pairs renamed together, full line completion by a small code model that runs on your computer, code vision and inlay hints, formatting (black and ruff style), VS Code's colours for code, a keymap you can change.
 - **Frameworks**: Django (models, URLs, templates, settings, REST framework, New Project through Django's own `startproject`), Flask, FastAPI,
-  Jinja, pytest. New Project also makes the other kinds PyCharm has: HTML5 Boilerplate, Bootstrap, Vite, React Native, Next.js, Node.js and
-  Express, each by its own generator (Node.js needed), and Laravel by Composer (PHP needed).
+  Jinja, pytest. New Project also makes a plain HTML project (index.html, its stylesheet and script; nothing downloaded), the other kinds
+  PyCharm has: HTML5 Boilerplate, Bootstrap, Vite, React Native, Next.js, Node.js and Express, each by its own generator (Node.js needed),
+  and Laravel by Composer (PHP needed).
 - **Laravel and PHP**: Blade templates coloured (Emmet and Tailwind in them), Run Artisan Command (Ctrl+Shift+X) with the project's own
   commands, run configurations for Laravel's server, an Artisan command and a PHP script, and PHP debugged with Xdebug in the same panes
   (a request of `artisan serve` stops at a breakpoint of a route or a controller). PHP may run on another machine reached by SSH
@@ -21,7 +22,9 @@ What it does, in short:
 - **Running**: run configurations, a debugger, tests with coverage, a profiler, a Python console, Jupyter notebooks, a terminal.
   JavaScript and TypeScript too: Node.js files and npm scripts (▶ Run and Debug above each script of a package.json), debugged with the
   same panes (the processes a dev server starts included, TypeScript and Next.js through their source maps), and JavaScript Debug of a page
-  in Edge or Chrome (Vite, Next.js).
+  in Edge or Chrome (Vite, Next.js). An HTML page of the project runs on the built-in web server (http://127.0.0.1:…, as PyCharm's): Run and
+  Open in browser show it in the browser of your choice and it reloads when a file is saved (Settings > Web browsers); Debug stops at the
+  breakpoints of its scripts.
 - **Environments**: venv, uv projects (`uv add` / `uv remove`), conda, and interpreters in WSL, Docker and on SSH hosts.
 - **Tools**: Git (commit, log graph, rebase, three-way merge, changelists, shelf, pull requests), a database tool, an HTTP client, deployment
   to servers, JSON Schema checks of config files, local history.

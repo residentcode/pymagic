@@ -368,7 +368,7 @@ export function setupRunConfigurations({ currentFile }) {
                     root.value = c.packageDir ?? '';
                     root.onchange = () => { c.packageDir = root.value; };
                     form.append(field('Name', name), field('Kind', kind),
-                        field('URL', text('url', 'http://localhost:5173/'), 'The page to open: the address the dev server says (Vite: 5173, Next.js: 3000). Start the dev server first (npm run dev).'),
+                        field('URL', text('url', 'http://localhost:5173/'), 'The page to open: the address the dev server says (Vite: 5173, Next.js: 3000; start the dev server first, npm run dev), or a page of the project (index.html, docs/a.html), which the built-in web server shows.'),
                         field('Web root', root, 'The folder of the app (its package.json): the page\'s addresses and its source maps name its files.'),
                         field('Browser', text('browserPath', 'Microsoft Edge (or Google Chrome)'), 'Empty: Edge, else Chrome; or the path to the browser. It opens with a profile of its own, and closing it ends the debugging.'),
                         check('Debug only my code', 'justMyCode', 'Off lets the debugger stop in the libraries\' code too.'),

@@ -3,6 +3,7 @@
 // clean the compiled files of a folder and choose the type a file is shown as.
 import { toast } from './toast';
 import { openMenu } from './menu';
+import { browsers, isPage, openInBrowser } from './site';
 import { copyLabel, includeFor, isTestFile, pythonFilesUnder, rememberCopy, testPartners, usageFiles, FILE_TYPES } from './fileactions-model';
 
 const TYPES_KEY = 'pymagic.fileTypes';
@@ -19,6 +20,16 @@ function keepFileType(rel, id) {
 
 export function setupFileActions(deps) {
     const isPy = (rel) => /\.pyi?$/.test(rel);
+    // the browsers of this computer, for Open in browser of a page (asked once; the menu has them when they have come)
+    let found = [];
+    void browsers().then((list) => { found = list; });
+    const show = (rel, browser = '') => void openInBrowser(rel, browser).catch((e) => toast(e.message, true));
+    /** Open in browser of a page: the default browser (Settings > Web browsers, else the system's), and each one found. */
+    const browserItem = (rel) => ({ label: 'Open in browser', icon: ['web', ''], submenu: [
+        { label: 'Default browser', run: () => show(rel) },
+        ...(found.length ? ['-'] : []),
+        ...found.map((b) => ({ label: b.name, run: () => show(rel, b.id) })),
+    ] });
     const folderOf = (rel) => rel.slice(0, Math.max(0, rel.lastIndexOf('/')));
 
     async function fs(op, body) {
@@ -157,6 +168,13 @@ export function setupFileActions(deps) {
             const more = moreRunItems(rel, false);
             if (more.length) items.push({ label: 'More run/debug', submenu: more });
             items.push('-');
+        }
+        // a page: Run shows it in the browser on the built-in web server, Debug under the JavaScript debugger (Edge or Chrome)
+        if (isPage(rel) && deps.run.runPage) {
+            const name = rel.slice(rel.lastIndexOf('/') + 1);
+            items.push({ label: `Run '${name}'`, icon: 'run', run: () => void deps.run.runPage(rel, false) },
+                { label: `Debug '${name}'`, icon: 'debug', run: () => void deps.run.runPage(rel, true) },
+                browserItem(rel), '-');
         }
         items.push(
             { label: 'Local history', run: () => history(rel) },

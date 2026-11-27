@@ -17,6 +17,8 @@ const STOP_LINE = { isWholeLine: true, className: 'debug-line', glyphMarginClass
     overviewRuler: { color: '#ffc861', position: 7 }, minimap: { color: '#ffc861', position: 1 } };
 import { linkPieces } from './tracelink-model.js';
 import { defineCommand } from './commands.js';
+import { isPage, openUrl, siteUrl } from './site';
+import { isProjectPage } from './site-model.js';
 import { scriptEntries, isPackageJson, folderOf as npmFolderOf } from './npm-model.js';
 const $ = (id) => document.getElementById(id);
 const STORAGE_KEY = 'pymagic.breakpoints';
@@ -1106,10 +1108,14 @@ export function setupRun(deps) {
                 return;
             }
             // JavaScript Debug: Debug opens the page in Edge or Chrome under the debugger; Run only opens it in the browser
+            // (a page of the project as its URL, index.html: the built-in web server's address of it)
             if (s.browser && !debug) {
-                window.open(s.browser.url, '_blank');
+                try { await openUrl(isProjectPage(s.browser.url) ? await siteUrl(s.browser.url) : s.browser.url); }
+                catch (e) { toast(e.message, true); }
                 return;
             }
+            if (s.browser && isProjectPage(s.browser.url))
+                s.browser = { ...s.browser, reload: settings().browserReload !== 'off' };
             // Django tests (and the like) go to the Tests panel and its tree
             if (s.tests) {
                 window.dispatchEvent(new CustomEvent('pymagic:runTests', { detail: { ...s.tests, debug } }));
@@ -1152,7 +1158,26 @@ export function setupRun(deps) {
         const rel = model && deps.relOf(model);
         if (!rel)
             return;
+        // the current file is a page: shown in the browser, or debugged there
+        if (isPage(rel)) {
+            await runPage(rel, debug);
+            return;
+        }
         await launch(rel, debug, profile, []);
+    }
+    /**
+     * Run of a page of the project (an .html file): it opens in the browser at its address on the built-in web server, which reloads it when a
+     * file is saved. Debug opens it in Edge or Chrome under the JavaScript debugger, its scripts' breakpoints set (Node.js runs the debugger).
+     */
+    async function runPage(rel, debug) {
+        if (!debug) {
+            try { await openUrl(await siteUrl(rel)); }
+            catch (e) { toast(e.message, true); }
+            return;
+        }
+        if (run)
+            return;
+        await launch(null, true, false, [], { browser: { url: rel, reload: settings().browserReload !== 'off' }, label: `Debug ${rel.slice(rel.lastIndexOf('/') + 1)}` });
     }
     // runs a file of the project with arguments (the Django tab runs manage.py this way); false when a run is going
     /** Attach to Process: the Python programs running on this computer, and the debugger put into the one chosen
@@ -2088,7 +2113,7 @@ export function setupRun(deps) {
     return {
         /** Stopped on a value the debugger shows in its popup: the language's own hover stands aside. */
         debugValueAt, agentDebug,
-        onModelCreated, runScript: (rel, args, debug = false) => launch(rel, debug, false, args), isRunning: () => run !== null, runForAgent,
+        onModelCreated, runScript: (rel, args, debug = false) => launch(rel, debug, false, args), runPage, isRunning: () => run !== null, runForAgent,
         /** For the MCP server's tools: a file's breakpoints, and one set or taken away. */
         breakpointsOf, toggleBreakpoint,
         /** A file run under the profiler (the tree's More Run/Debug > Profile). */
